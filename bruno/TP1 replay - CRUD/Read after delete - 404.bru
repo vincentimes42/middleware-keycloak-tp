@@ -1,0 +1,20 @@
+meta {
+  name: Read after delete - 404
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/listings/{{listingId}}
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("status code 404", function () {
+    expect(res.status).to.equal(404);
+  });
+  test("problem detail (application/problem+json)", function () {
+    expect(res.headers["content-type"]).to.contain("application/problem+json");
+  });
+}

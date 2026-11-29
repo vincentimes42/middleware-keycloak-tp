@@ -1,0 +1,32 @@
+meta {
+  name: Carol creates - 403 with a body
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/listings
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{carolToken}}
+}
+
+body:json {
+  {"title": "t", "price": 1, "category": "OTHER"}
+}
+
+script:post-response {
+  bru.setVar("roleProblemKeys", JSON.stringify(Object.keys(res.body).sort()));
+}
+
+tests {
+  test("status code 403", function () {
+    expect(res.status).to.equal(403);
+  });
+  test("problem detail (application/problem+json)", function () {
+    expect(res.headers["content-type"]).to.contain("application/problem+json");
+  });
+}

@@ -1,0 +1,25 @@
+meta {
+  name: Carol updates - 403
+  type: http
+  seq: 6
+}
+
+put {
+  url: {{baseUrl}}/listings/{{listingId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{carolToken}}
+}
+
+body:json {
+  {"title": "Bike", "price": 350, "category": "SPORTS"}
+}
+
+tests {
+  test("status code 403", function () {
+    expect(res.status).to.equal(403);
+  });
+}

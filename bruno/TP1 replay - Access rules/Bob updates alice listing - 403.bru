@@ -1,0 +1,25 @@
+meta {
+  name: Bob updates alice listing - 403
+  type: http
+  seq: 8
+}
+
+put {
+  url: {{baseUrl}}/listings/{{listingId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{bobToken}}
+}
+
+body:json {
+  {"title": "Bike", "price": 350, "category": "SPORTS"}
+}
+
+tests {
+  test("status code 403: bob is a seller but not the owner (sub)", function () {
+    expect(res.status).to.equal(403);
+  });
+}

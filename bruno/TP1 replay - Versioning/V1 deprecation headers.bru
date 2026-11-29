@@ -1,0 +1,21 @@
+meta {
+  name: V1 deprecation headers
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/listings/{{listingId}}?version=V1
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("status code 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("Deprecation and Sunset", function () {
+    expect(res.headers["deprecation"]).to.equal("@1767225600");
+    expect(res.headers["sunset"]).to.be.a("string");
+  });
+}

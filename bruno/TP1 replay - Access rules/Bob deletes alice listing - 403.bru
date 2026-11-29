@@ -1,0 +1,21 @@
+meta {
+  name: Bob deletes alice listing - 403
+  type: http
+  seq: 9
+}
+
+delete {
+  url: {{baseUrl}}/listings/{{listingId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{bobToken}}
+}
+
+tests {
+  test("status code 403", function () {
+    expect(res.status).to.equal(403);
+  });
+}

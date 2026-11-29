@@ -1,0 +1,31 @@
+meta {
+  name: Invalid token - 401
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/listings
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: not-a-valid-jwt
+}
+
+body:json {
+  {"title": "t", "price": 1, "category": "OTHER"}
+}
+
+tests {
+  test("status code 401", function () {
+    expect(res.status).to.equal(401);
+  });
+  test("problem detail (application/problem+json)", function () {
+    expect(res.headers["content-type"]).to.contain("application/problem+json");
+  });
+  test("WWW-Authenticate says invalid_token", function () {
+    expect(res.headers["www-authenticate"]).to.contain("invalid_token");
+  });
+}

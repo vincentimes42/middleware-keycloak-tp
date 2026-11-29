@@ -1,0 +1,17 @@
+meta {
+  name: Alice reads her hidden listing - 200
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{baseUrl}}/listings/{{listingId}}
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("status code 200", function () {
+    expect(res.status).to.equal(200);
+  });
+}

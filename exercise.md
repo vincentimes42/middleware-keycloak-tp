@@ -147,8 +147,13 @@ Bonus steps are optional but count for the grade if you deliver them.
   `carol` has no role.
 - Access tokens expire after **5 minutes**: get a fresh one when a call that
   worked starts returning 401.
-- Error JSON shape is the same as TP1 (timestamp/status/error/message/fields).
-  Every status and its trigger: [Appendix D](#appendix-d--status-codes).
+- Errors are **problem details**, as in TP1 (RFC 9457,
+  `application/problem+json`: `title`, `status`, `detail`, `instance`, plus
+  `fields` for a 422). Every status and its trigger:
+  [Appendix D](#appendix-d--status-codes).
+- Verification: the **Bruno** collection of this repo (`bruno/`) replays the
+  TP1 checks with Keycloak tokens; see [`README.md`](README.md), "Verify with
+  Bruno".
 - **Rebuild after every change to the TP1 repo:**
   `cd "$TP1_DIR" && docker compose up -d --build listings-api` (the container
   runs the image built earlier).
@@ -424,17 +429,21 @@ flowchart TD
    sure **no production request path** reads the BCrypt path anymore.
    → The local identity is deleted in Step 5; until then it must not be
    reachable, or a local password could still authenticate someone.
-3. **(Optional)** `@Disabled` the TP1 Basic-auth tests
+3. **Change** the provided `config/OpenApiSecurityConfig.java`: the scheme
+   becomes `bearer` (`scheme = "bearer"`, `bearerFormat = "JWT"`) instead of
+   `basic`.
+   → Swagger UI builds its *Authorize* dialog from this scheme: left on
+   `basic`, it asks for a password the API no longer accepts.
+4. **(Optional)** `@Disabled` the TP1 Basic-auth tests
    (`// TP1 Basic-auth tests — see TP2 Step 3b`).
    → They send Basic credentials, which the API now rejects.
-4. **Rebuild + restart** (`cd "$TP1_DIR" && docker compose up -d --build
+5. **Rebuild + restart** (`cd "$TP1_DIR" && docker compose up -d --build
    listings-api`), then obtain a fresh token and exercise the matrix below.
    → Tokens expire within minutes: an old token from Step 2 gives a 401 that
    is not a bug.
 
 > **Checkpoint** — send alice's token with a **valid** body: **500**. Read
-> the error (the response `message`, or the API log, depending on your TP1
-> handler): the service looks for a local user named after the `sub` claim,
+> the error (the `detail` of the problem detail, or the API log): the service looks for a local user named after the `sub` claim,
 > e.g. `"message": "<alice's sub>"` (`/auth/me` fails the same way). This is expected. The API now knows
 > the caller only by `sub`, and nothing stores a `sub` yet: Step 5 makes
 > `sub` the owner key. With an **invalid** body (`{}`), the same token gets
@@ -638,7 +647,9 @@ flowchart LR
    listing created by a Keycloak user has no local user id, so without
    relaxing the constraint every insert fails.
 
-> **Checkpoint** — the app boots and `psql` `\d listing` shows `owner_sub`.
+> **Checkpoint** — the app boots and Adminer (TP1 stack,
+> <http://localhost:8082>), table `listing`, *Show structure*, lists
+> `owner_sub`.
 
 **B. Ownership by `sub`**
 
@@ -661,14 +672,15 @@ flowchart LR
    → Code that is only un-referenced can be wired back by mistake; deleted
    code cannot reintroduce a local password. The `SecurityConfig` beans
    depend on `UserService`: the app does not start until they go too.
-4. **Check** that `GlobalExceptionHandler` answers **404** for
-   `NoResourceFoundException` (provided since TP1), and keep
-   `/auth/register` and `/auth/me` **`permitAll()`** in `SecurityConfig`.
-   → A request to a deleted endpoint raises it; without that handler, the
-   catch-all would turn it into a 500. Without `permitAll()`, the chain answers
-   **401** to an anonymous client before Spring MVC can answer 404.
-5. **Rebuild + verify** the whole TP1 rule-set by `curl`
-   (the TP1 Java tests used Basic auth and **do not apply** after Step 3b).
+4. **Keep** `/auth/register` and `/auth/me` **`permitAll()`** in
+   `SecurityConfig`.
+   → A request to a deleted endpoint raises `NoResourceFoundException`, which
+   the base class of `GlobalExceptionHandler` already maps to 404 (TP1).
+   Without `permitAll()`, the chain answers **401** to an anonymous client
+   before Spring MVC can answer 404.
+5. **Rebuild + verify** the whole TP1 rule-set with the Bruno folders
+   `TP1 replay - …` of this repo (the TP1 Java tests used Basic auth and
+   **do not apply** after Step 3b).
    → Deleting the identity layer touches the service and the controller:
    the TP1 rules (CRUD, V1/V2, metrics) are what could break.
 
@@ -680,13 +692,13 @@ flowchart LR
 - On **create**, `owner_sub` = bearer's `sub`; on **PUT/DELETE**, ownership =
   `bearer.sub == listing.owner_sub`.
 - The **TP1 business rules** — CRUD, V1/V2, versioning, metrics, ownership —
-  **still behave as before** (verify by `curl`).
+  **still behave as before**.
 
 ### Verify
 
 - [ ] [`docs/verification.md` §9](docs/verification.md), starting with the full Step 4 matrix: every result matches *Expected behavior*
-- [ ] `POST /auth/register` → **404** with a JSON body (not 500)
-- [ ] The TP1 business rules still hold (via `curl`): CRUD happy paths, V2 non-seller field hiding, `?version=` V1/V2 fallback, the `listings.creations` counter
+- [ ] Bruno, folder `Step 4-5 - Identity from the token`: every test is green (`POST /auth/register` → **404**, not 500)
+- [ ] Bruno, folders `TP1 replay - CRUD`, `TP1 replay - Access rules`, `TP1 replay - Versioning`: every test is green
 
 <details>
 <summary><strong>If you are stuck</strong></summary>
@@ -711,7 +723,7 @@ and the `WWW-Authenticate` header are that machine-readable signal.
 
 > **Not to be confused with Step 4.** Step 4 decides **who can do what**,
 > unchanged here. Step 6 only changes **who writes each refusal**, so that
-> every refusal has one JSON shape and the 401 says where to log in:
+> every refusal is one problem detail and the 401 says where to log in:
 
 ```mermaid
 flowchart LR
@@ -719,7 +731,7 @@ flowchart LR
     e403r["403, no seller role<br/><i>carol, security chain</i>"] --> adh["<b>accessDeniedHandler</b> · item 2"]
     e403o["403, not the owner<br/><i>bob, service</i>"] --> geh["GlobalExceptionHandler<br/><i>TP1, unchanged</i>"]
     e4xx["404 / 422"] --> geh
-    ep & adh & geh --> json(["one JSON body shape<br/>timestamp, status, error, message"])
+    ep & adh & geh --> json(["one problem detail<br/>title, status, detail, instance"])
     classDef todo fill:#fde68a,stroke:#b45309,stroke-width:2px,color:#111
     classDef err fill:#fecaca,stroke:#b91c1c,color:#111
     class ep,adh todo
@@ -730,13 +742,15 @@ flowchart LR
 
 **In the TP1 repo (`../springboot`)**:
 
-1. **Set the `WWW-Authenticate` response header** and a JSON body on 401, in
-   `SecurityConfig`, through the resource server's `authenticationEntryPoint`.
+1. **Set the `WWW-Authenticate` response header** and a problem detail body
+   on 401, in `SecurityConfig`, through the resource server's
+   `authenticationEntryPoint`.
    → By default the 401 has an **empty body** and a `WWW-Authenticate: Bearer …`
    header **without** `realm`: the client cannot tell where to obtain a token,
-   and gets no JSON error.
-2. **Set** an `accessDeniedHandler` that writes TP1's JSON body shape
-   (`status`/`timestamp`/`error`/`message`) for the role 403.
+   and gets no error body.
+2. **Set** an `accessDeniedHandler` that writes a problem detail
+   (`application/problem+json`, like `GlobalExceptionHandler`) for the role
+   403.
    → A 403 from the security chain (no `seller` role) has an empty body by
    default; the 403 from the service (not owner) goes through
    `GlobalExceptionHandler`. A client expects one shape.
@@ -745,26 +759,26 @@ flowchart LR
    leave public reads and the Step 4 matrix as they were.
 
 ### Expected behavior
-- A **401** on a protected write carries **both** the JSON error body **and**
+- A **401** on a protected write carries **both** a problem detail **and**
   the header `WWW-Authenticate: Bearer realm="listings"`.
-- A **403** (valid bearer, but no `seller` role / not the owner) uses the
-  **same JSON body shape** as TP1.
+- A **403** (valid bearer, but no `seller` role / not the owner) is a
+  problem detail with the **same members** in both cases.
 - A **public read** (`GET /listings`) without a token still returns **200** —
   Step 6 must not break public reads.
-- **404 / 422** keep **exactly** the TP1 JSON body shape (the 409 left with
+- **404 / 422** keep **exactly** the TP1 problem detail (the 409 left with
   `/auth/register` in Step 5).
 - The full status-code matrix is the **Step 4** matrix — Step 6 only changes
   *how* the 401 is phrased (the `WWW-Authenticate` header).
 
 ### Verify
 
-- [ ] [`docs/verification.md` §10](docs/verification.md): every result matches *Expected behavior*
-- [ ] The role 403 (`carol`, security chain) and the owner 403 (`bob`, service) have the same JSON shape
+- [ ] Bruno, folder `Step 6 - 401 and 403 contracts (bonus)`: every test is green
+- [ ] The role 403 (`carol`, security chain) and the owner 403 (`bob`, service) have the same members (tested by the last request of the folder)
 
 <details>
 <summary><strong>If you are stuck</strong></summary>
 
-- `BearerTokenAuthenticationEntryPoint#setRealmName("listings")` adds the `realm` parameter; wrap it (or delegate to it) to also write the JSON body.
+- `BearerTokenAuthenticationEntryPoint#setRealmName("listings")` adds the `realm` parameter; wrap it (or delegate to it) to also write the problem detail: build a `ProblemDetail` and write it with the `JsonMapper` bean, content type `application/problem+json`.
 - Spring Security 7 also adds `resource_metadata="…/.well-known/oauth-protected-resource"` (RFC 9728) to the header. That is expected: the contract only requires `Bearer realm="listings"`.
 - Test the role 403 with `carol`, the owner 403 with `bob`.
 
@@ -1098,11 +1112,11 @@ docker compose restart keycloak                       # reload the imported real
 
 | Status | Trigger | Mechanism |
 |---|---|---|
-| 400 | Malformed request body | Spring |
+| 400 | Malformed request body | Spring (base class of `GlobalExceptionHandler`) |
 | 401 | No token, or invalid / expired / bad signature / bad issuer / wrong audience — also on a public `GET` that carries an invalid token | Spring Security (`WWW-Authenticate: Bearer …`; `realm="listings"` added in Step 6) |
 | 403 | Valid token without the `seller` role (`carol`), or not the owner | Spring Security `hasRole("SELLER")` / service layer |
 | 404 | Unknown listing, or `active=false` for a non-owner; a removed endpoint (`/auth/register`, Step 5) | service layer (`ResourceNotFoundException`); `NoResourceFoundException` |
-| 422 | DTO validation (title > 120, price <= 0, missing field) | `@ControllerAdvice` (TP1) |
+| 422 | DTO validation (title > 120, price <= 0, missing field) | `GlobalExceptionHandler` (TP1, problem detail with `fields`) |
 
 > **Key change vs TP1**: the 401 reason is now a **JWT problem**
 > (missing/invalid/expired/bad signature/bad issuer/bad audience), not a

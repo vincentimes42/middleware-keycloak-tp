@@ -1,0 +1,21 @@
+meta {
+  name: Anonymous updates - 401
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/listings/{{listingId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {"title": "Bike", "price": 350, "category": "SPORTS"}
+}
+
+tests {
+  test("status code 401", function () {
+    expect(res.status).to.equal(401);
+  });
+}

@@ -1,0 +1,21 @@
+meta {
+  name: Alice hides her listing
+  type: http
+  seq: 11
+}
+
+put {
+  url: {{baseUrl}}/listings/{{listingId}}
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {"title": "Bike", "price": 350, "category": "SPORTS", "active": false}
+}
+
+tests {
+  test("status code 200", function () {
+    expect(res.status).to.equal(200);
+  });
+}

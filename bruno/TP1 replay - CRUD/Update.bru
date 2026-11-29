@@ -1,0 +1,24 @@
+meta {
+  name: Update
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/listings/{{listingId}}
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {"title": "Bike", "price": 340, "category": "SPORTS"}
+}
+
+tests {
+  test("status code 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("PUT replaces: no description", function () {
+    expect(res.body).to.not.have.property("description");
+  });
+}

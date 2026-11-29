@@ -1,0 +1,17 @@
+meta {
+  name: Alice deletes her listing - 204
+  type: http
+  seq: 15
+}
+
+delete {
+  url: {{baseUrl}}/listings/{{listingId}}
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("status code 204", function () {
+    expect(res.status).to.equal(204);
+  });
+}

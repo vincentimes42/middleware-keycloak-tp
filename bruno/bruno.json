@@ -1,0 +1,9 @@
+{
+  "version": "1",
+  "name": "Keycloak TP - Listings API",
+  "type": "collection",
+  "ignore": [
+    "node_modules",
+    ".git"
+  ]
+}

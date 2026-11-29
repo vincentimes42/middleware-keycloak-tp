@@ -1,0 +1,25 @@
+meta {
+  name: Bob creates - 201
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/listings
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{bobToken}}
+}
+
+body:json {
+  {"title": "t", "price": 1, "category": "OTHER"}
+}
+
+tests {
+  test("status code 201", function () {
+    expect(res.status).to.equal(201);
+  });
+}
