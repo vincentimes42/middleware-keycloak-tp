@@ -451,7 +451,7 @@ flowchart TD
 > **Checkpoint** — in Bruno, send `TP1 replay - CRUD` / `Create` alone
 > (alice's token, a **valid** body): **500**. Read
 > the error (the `detail` of the problem detail, or the API log): the service looks for a local user named after the `sub` claim,
-> e.g. `"message": "<alice's sub>"` (`/auth/me` fails the same way). This is expected. The API now knows
+> e.g. `"detail": "<alice's sub>"` (`/auth/me` fails the same way). This is expected. The API now knows
 > the caller only by `sub`, and nothing stores a `sub` yet: Step 5 makes
 > `sub` the owner key. With an **invalid** body (`{}`), the same token gets
 > the TP1 **422**: validation runs before the service, so it shows that the
@@ -493,7 +493,7 @@ flowchart LR
 - Spring Security reference — same page as Step 3a.
 - In `SecurityConfig`, replace the `httpBasic(...)` clause with `.oauth2ResourceServer(jwt -> jwt.authenticationConverter(…))` — or the default `JwtAuthenticationConverter` + a custom `authoritiesMapper` for the `seller` role (that is **Step 4** territory, not this one).
 - The `BCryptPasswordEncoder` bean can stay as a bean (Spring does not use it anymore) or be removed.
-- `POST /auth/register` must no longer create an account: answer **400** with a clear *"feature deprecated in TP2 — see Step 5"* message (Step 5 deletes it). Do **not** let it hash a password into the `user` table — that would **reintroduce** a local password.
+- `POST /auth/register` must no longer create an account: answer **400**, a problem detail whose `detail` says *"feature deprecated in TP2 — see Step 5"* (Step 5 deletes it). Do **not** let it hash a password into the `user` table — that would **reintroduce** a local password.
 - A token from another realm (`master`, Bruno `Token of another realm - 401`) already fails on the **signature** (`no matching key(s) found`), before `iss` is checked: `issuer-uri` matters when one key server signs for several issuers.
 - If you see a `401` with **no** `WWW-Authenticate: Bearer` hint, the `oauth2ResourceServer` config is probably **missing** on that request matcher.
 
