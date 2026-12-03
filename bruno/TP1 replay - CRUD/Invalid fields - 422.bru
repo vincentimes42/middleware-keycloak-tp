@@ -1,0 +1,27 @@
+meta {
+  name: Invalid fields - 422
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/listings
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {"title": "", "price": -1}
+}
+
+tests {
+  test("status code 422", function () {
+    expect(res.status).to.equal(422);
+  });
+  test("problem detail (application/problem+json)", function () {
+    expect(res.headers["content-type"]).to.contain("application/problem+json");
+  });
+  test("fields lists title, price and category", function () {
+    expect(res.body.fields).to.include.all.keys("title", "price", "category");
+  });
+}

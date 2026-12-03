@@ -1,0 +1,20 @@
+meta {
+  name: V2 alice - private fields
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/listings/{{listingId}}?version=V2
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("status code 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("the owner sees active and the address", function () {
+    expect(res.body).to.include.all.keys("active", "streetAddress", "city");
+  });
+}

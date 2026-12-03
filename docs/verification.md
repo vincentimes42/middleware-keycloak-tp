@@ -215,28 +215,25 @@ echo "alice sub = $SUB"
 code -H "Authorization: Bearer $BOB"   -X DELETE $API/listings/$ID     # 403
 code -H "Authorization: Bearer $ALICE" -X DELETE $API/listings/$ID     # 204
 
-curl -s -w "\n-> %{http_code}\n" -X POST $API/auth/register -H "$JSON" -d '{}'   # 404 + JSON
+curl -s -w "\n-> %{http_code}\n" -X POST $API/auth/register -H "$JSON" -d '{}'   # 404 + problem detail
 grep -rnE "class User\b|UserRepository|UserService|PasswordEncoder" "$TP1_DIR/src/main/java" \
   || echo "ok: local identity removed"
 ```
 
-Then replay the TP1 checks (`../springboot/docs/verification.md` §6, §7, §10,
-§12) with a bearer token instead of `-u`:
-
-```bash
-# 1) source the TP1 helpers (springboot/docs/verification.md §2): they set ALICE/BOB to email:password
-# 2) then override them with tokens, and use the bearer form in every TP1 command:
-ALICE=$(tok alice); BOB=$(tok bob)
-#    -u "$ALICE"  ->  -H "Authorization: Bearer $ALICE"      (same for BOB)
-```
+Then replay the TP1 checks with tokens: in Bruno, open the collection
+`bruno/` of this repo, run `Setup - tokens`, then the folders
+`TP1 replay - CRUD`, `TP1 replay - Access rules` and `TP1 replay - Versioning`
+(see [`../README.md`](../README.md), "Verify with Bruno"). The TP1 collection
+(`../springboot/bruno/`) sends HTTP Basic: it no longer applies after
+Step 3b.
 
 ## 10) Step 6 (bonus) — 401 / 403 contracts
 
 ```bash
 curl -s -i -X POST $API/listings -H "$JSON" -d "$BODY" | grep -iE '^HTTP|^WWW-Authenticate|status'
-# 401, WWW-Authenticate: Bearer realm="listings" ..., JSON body
+# 401, WWW-Authenticate: Bearer realm="listings" ..., problem detail
 curl -s -i -X POST $API/listings -H "$JSON" -d "$BODY" -H "Authorization: Bearer $CAROL" | grep -iE '^HTTP|status'
-# 403, JSON body (role)
+# 403, problem detail (role)
 code $API/listings                                                     # 200
 ```
 

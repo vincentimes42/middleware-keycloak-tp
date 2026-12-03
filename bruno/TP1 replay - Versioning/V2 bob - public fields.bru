@@ -1,0 +1,24 @@
+meta {
+  name: V2 bob - public fields
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/listings/{{listingId}}?version=V2
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{bobToken}}
+}
+
+tests {
+  test("status code 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("negotiable, no private field", function () {
+    expect(Object.keys(res.body).sort()).to.eql(["category", "creationDate", "id", "negotiable", "price", "title"]);
+  });
+}

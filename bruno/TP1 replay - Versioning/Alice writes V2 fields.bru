@@ -1,0 +1,21 @@
+meta {
+  name: Alice writes V2 fields
+  type: http
+  seq: 2
+}
+
+put {
+  url: {{baseUrl}}/listings/{{listingId}}?version=V2
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {"title": "Bike", "price": 350, "category": "SPORTS", "negotiable": true, "streetAddress": "10 Rue de Rivoli", "city": "Paris", "postalCode": "75004", "country": "France"}
+}
+
+tests {
+  test("status code 200", function () {
+    expect(res.status).to.equal(200);
+  });
+}

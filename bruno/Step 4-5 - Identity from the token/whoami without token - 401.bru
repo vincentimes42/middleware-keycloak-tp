@@ -1,0 +1,17 @@
+meta {
+  name: whoami without token - 401
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/auth/whoami
+  body: none
+  auth: none
+}
+
+tests {
+  test("status code 401", function () {
+    expect(res.status).to.equal(401);
+  });
+}

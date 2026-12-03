@@ -1,0 +1,27 @@
+meta {
+  name: No token - 401
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/listings
+  body: json
+  auth: none
+}
+
+body:json {
+  {"title": "t", "price": 1, "category": "OTHER"}
+}
+
+tests {
+  test("status code 401", function () {
+    expect(res.status).to.equal(401);
+  });
+  test("problem detail (application/problem+json)", function () {
+    expect(res.headers["content-type"]).to.contain("application/problem+json");
+  });
+  test("WWW-Authenticate: Bearer, realm listings", function () {
+    expect(res.headers["www-authenticate"]).to.contain('Bearer realm="listings"');
+  });
+}

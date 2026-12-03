@@ -1,0 +1,30 @@
+meta {
+  name: Create
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/listings
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {"title": "Bike", "description": "road bike", "price": 350, "category": "SPORTS"}
+}
+
+script:post-response {
+  bru.setVar("listingId", res.body.id);
+  bru.setVar("listingLocation", res.headers["location"]);
+  bru.setVar("listingBody", JSON.stringify(res.body));
+}
+
+tests {
+  test("status code 201", function () {
+    expect(res.status).to.equal(201);
+  });
+  test("Location header points to /listings/{id}", function () {
+    expect(res.headers["location"]).to.match(new RegExp("/listings/" + res.body.id + "$"));
+  });
+}

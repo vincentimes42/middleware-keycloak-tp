@@ -1,0 +1,25 @@
+meta {
+  name: Carol creates - 403
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/listings
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{carolToken}}
+}
+
+body:json {
+  {"title": "t", "price": 1, "category": "OTHER"}
+}
+
+tests {
+  test("status code 403: valid token, no seller role", function () {
+    expect(res.status).to.equal(403);
+  });
+}

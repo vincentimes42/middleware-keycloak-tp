@@ -1,0 +1,20 @@
+meta {
+  name: Read through Location
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{listingLocation}}
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("status code 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("same body as the POST request", function () {
+    expect(res.body).to.eql(JSON.parse(bru.getVar("listingBody")));
+  });
+}

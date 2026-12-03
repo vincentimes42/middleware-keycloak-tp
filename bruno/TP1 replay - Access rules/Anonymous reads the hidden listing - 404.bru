@@ -1,0 +1,17 @@
+meta {
+  name: Anonymous reads the hidden listing - 404
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{baseUrl}}/listings/{{listingId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("status code 404", function () {
+    expect(res.status).to.equal(404);
+  });
+}

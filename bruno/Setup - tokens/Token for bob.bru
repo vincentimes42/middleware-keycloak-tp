@@ -1,0 +1,42 @@
+meta {
+  name: Token for bob
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{keycloakUrl}}/realms/{{realm}}/protocol/openid-connect/token
+  body: formUrlEncoded
+  auth: none
+}
+
+body:form-urlencoded {
+  grant_type: password
+  client_id: {{clientId}}
+  client_secret: {{clientSecret}}
+  username: bob
+  password: {{password}}
+}
+
+script:post-response {
+  bru.setVar("bobToken", res.body.access_token);
+  // a JWT is header.payload.signature, base64url-encoded
+  const b64 = res.body.access_token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+  bru.setVar("bobClaims", Buffer.from(b64, "base64").toString());
+}
+
+tests {
+  test("status code 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("token_type Bearer", function () {
+    expect(res.body.token_type).to.equal("Bearer");
+  });
+  test("aud contains listings-api", function () {
+    const c = JSON.parse(bru.getVar("bobClaims"));
+    expect([].concat(c.aud)).to.include("listings-api");
+  });
+  test("bob has the realm role seller", function () {
+    expect(JSON.parse(bru.getVar("bobClaims")).realm_access.roles).to.include("seller");
+  });
+}

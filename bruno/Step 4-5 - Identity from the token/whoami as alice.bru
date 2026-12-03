@@ -1,0 +1,20 @@
+meta {
+  name: whoami as alice
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/auth/whoami
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("status code 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("sub is the sub of alice's token", function () {
+    expect(JSON.stringify(res.body)).to.contain(JSON.parse(bru.getVar("aliceClaims")).sub);
+  });
+}

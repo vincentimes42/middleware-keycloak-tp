@@ -1,0 +1,21 @@
+meta {
+  name: Bob reads the hidden listing - 404
+  type: http
+  seq: 12
+}
+
+get {
+  url: {{baseUrl}}/listings/{{listingId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{bobToken}}
+}
+
+tests {
+  test("status code 404", function () {
+    expect(res.status).to.equal(404);
+  });
+}

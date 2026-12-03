@@ -140,6 +140,23 @@ The SPA imports `keycloak-js` 26.2.4 from a CDN (Keycloak 26 no longer serves
 are the origins allowed by `realm.json`. The API needs CORS for that origin
 (exercise Step 7).
 
+## Verify with Bruno
+
+The folder `bruno/` of this repo is a [Bruno](https://www.usebruno.com/)
+collection: the TP1 checks replayed with Keycloak tokens, plus the
+Keycloak-only checks (identity from the token, Step 6 contracts). Install
+Bruno as in the TP1 README ("Verification tools"), then:
+
+1. open the collection `bruno/` of this repo, select the environment `local`;
+2. run the folder `Setup - tokens`: it gets an access token for alice, bob,
+   and carol (password grant, client `listings-api`). A token lives
+   **5 minutes**: run it again when every request answers 401;
+3. run the folder named in the `Verify` box: every test must be green.
+
+The TP1 collection (`../springboot/bruno/`) sends HTTP Basic: after Step 3b
+it no longer applies. The database stays readable in Adminer
+(<http://localhost:8082>, TP1 stack).
+
 ## Stop
 
 ```bash
@@ -152,6 +169,7 @@ cd "$TP1_DIR" && docker compose down -v       # wipe the API + its Postgres (opt
 ```
 keycloak/
 ├── .gitignore
+├── bruno/                    # Bruno collection: tokens, TP1 replay, Step 6 contracts
 ├── docker-compose.yml        # keycloak(26.8) + keycloak-postgres(16) on the
 │                             #   shared `middleware` network (host 8081 / 9001 / 5436)
 ├── realm/

@@ -1,0 +1,19 @@
+auth {
+  mode: bearer
+}
+
+auth:bearer {
+  token: {{aliceToken}}
+}
+
+docs {
+  # Keycloak TP - verification requests
+
+  Every request sends alice's access token (Authorization: Bearer) unless it
+  says otherwise.
+  1. Select the environment `local` (top right).
+  2. Run the folder `Setup - tokens`: it gets a token for alice, bob and
+     carol. A token lives 5 minutes: run it again when every request
+     answers 401.
+  3. Run the folder of the step you are verifying: every test must be green.
+}

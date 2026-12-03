@@ -1,0 +1,23 @@
+meta {
+  name: Unknown version - 400
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/listings?version=V99
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("status code 400", function () {
+    expect(res.status).to.equal(400);
+  });
+  test("problem detail (application/problem+json)", function () {
+    expect(res.headers["content-type"]).to.contain("application/problem+json");
+  });
+  test("availableVersions", function () {
+    expect(res.body.availableVersions).to.eql(["V1", "V2"]);
+  });
+}
