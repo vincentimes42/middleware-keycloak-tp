@@ -1,7 +1,7 @@
 # SPA bonus — Classifieds
 
-> This SPA is **optional / bonus** (TP Step 7). It replaces the TP1 `curl`
-> calls with a small interface that consumes the TP1 API **with a Keycloak JWT**.
+> This SPA is **optional / bonus** (TP Step 7). It replaces the Bruno
+> requests with a small interface that consumes the TP1 API **with a Keycloak JWT**.
 
 ## Stack
 

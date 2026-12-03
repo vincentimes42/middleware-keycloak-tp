@@ -1,7 +1,9 @@
 # Keycloak — stack verification
 
-Goal: verify that the stack (Keycloak + Postgres) is up, that the `listings`
-realm is imported, and that we can obtain a valid JWT for `alice`.
+The requests are in the **Bruno** collection of this repo (`bruno/`, one
+folder per step, see §5). This file keeps what Bruno does not do: start and
+stop the stacks, the URLs and accounts, the reading of the JWT claims, the
+Adminer and `grep` checks of Step 5, the reset.
 
 > **Paths:** the commands below use two variables, set once per terminal
 > (from the "Run" box of [`README.md`](../README.md)):
@@ -15,14 +17,15 @@ realm is imported, and that we can obtain a valid JWT for `alice`.
 
 - `docker compose` available (`docker compose version`).
 - The base project (`../springboot/docker-compose.yml`) already up — it runs
-  the API on `8080` (see README "Run").
+  the API on `8080` and Adminer on `8082` (see README "Run").
 - Ports `8081` (Keycloak), `9001` (Keycloak health / management) and `5436`
   (Keycloak's Postgres) free.
+- Bruno installed (TP1 README, "Verification tools").
 
 ## 2) Start
 
 ```bash
-cd "$TP1_DIR" && docker compose up -d   # base: API (8080) + its Postgres (5435)
+cd "$TP1_DIR" && docker compose up -d   # base: API (8080) + its Postgres (5435) + Adminer (8082)
 cd "$KC_DIR"  && docker compose up -d   # this: Keycloak (8081) + its Postgres (5436)
 ```
 
@@ -31,32 +34,18 @@ cd "$KC_DIR"  && docker compose up -d   # this: Keycloak (8081) + its Postgres (
 port, container 9000): `healthy` means the realm is imported and the server is
 ready. The same endpoint is published on host port **9001**.
 
-Tail:
-
 ```bash
 docker compose ps              # keycloak healthy / keycloak-postgres healthy
-curl -fsS http://localhost:9001/health/ready   # {"status": "UP", ...}
 docker compose logs keycloak | grep -E "Realm 'listings' (imported|already exists)"
 # first boot on a new volume: Realm 'listings' imported
 # "already exists. Import skipped": normal after a restart; on a volume from an
-# earlier run, the realm is the old one: check its users below
+# earlier run, the realm is the old one: the Bruno test "Users alice bob carol" fails
 ```
 
 (To watch the logs live: `docker compose logs -f keycloak`, Ctrl-C to quit.)
 
-List the realms through the admin API (Step 1 `Verify`):
-
-```bash
-ADMIN_TOKEN=$(curl -fsS -X POST http://localhost:8081/realms/master/protocol/openid-connect/token \
-  -d grant_type=password -d client_id=admin-cli -d username=admin -d password=admin \
-  | python3 -c 'import sys,json;print(json.load(sys.stdin)["access_token"])')
-curl -fsS -H "Authorization: Bearer $ADMIN_TOKEN" http://localhost:8081/admin/realms \
-  | python3 -c 'import sys,json;print([r["realm"] for r in json.load(sys.stdin)])'
-# expected: ['master', 'listings']
-curl -fsS -H "Authorization: Bearer $ADMIN_TOKEN" http://localhost:8081/admin/realms/listings/users \
-  | python3 -c 'import sys,json;print(sorted(u["username"] for u in json.load(sys.stdin)))'
-# expected: ['alice', 'bob', 'carol'] (otherwise the realm predates realm.json: reset, §12)
-```
+Then run the Bruno folder `Step 1 - Stack and realm`: readiness, OIDC
+metadata, and, through the admin API, the realm `listings` with its users.
 
 ## 3) Useful URLs
 
@@ -68,6 +57,7 @@ curl -fsS -H "Authorization: Bearer $ADMIN_TOKEN" http://localhost:8081/admin/re
 | <http://localhost:8081/realms/listings/.well-known/openid-configuration> | OIDC metadata |
 | <http://localhost:8081/realms/listings/protocol/openid-connect/certs> | JWKS (public keys) |
 | <http://localhost:8081/realms/listings/protocol/openid-connect/token> | Token endpoint |
+| <http://localhost:8082/?pgsql=listings-postgres&username=listings&db=listings> | Adminer, the API database (TP1 stack; password `listings`) |
 
 ## 4) Roles and accounts
 
@@ -80,36 +70,38 @@ curl -fsS -H "Authorization: Bearer $ADMIN_TOKEN" http://localhost:8081/admin/re
 
 Accounts / roles are created by `realm/realm.json`.
 
-## 5) Obtain a token (the canonical call)
+## 5) Bruno: one folder per step
 
-```bash
-# confidential client: listings-api (secret: listings-api-secret)
-curl -fsS -X POST http://localhost:8081/realms/listings/protocol/openid-connect/token \
-  -d grant_type=password \
-  -d client_id=listings-api \
-  -d client_secret=listings-api-secret \
-  -d username=alice \
-  -d password=secret
-```
+Open the collection `bruno/` of this repo and select the environment
+`local`. A test name is a rule of the step's *Expected behavior*.
 
-Expected response: a JSON with `access_token`, `refresh_token`, `expires_in`,
-`scope`, `token_type` (Bearer).
+| Step | Run first | Folder |
+|---|---|---|
+| 1 | — | `Step 1 - Stack and realm` |
+| 2 | — | `Step 2 - Token and JWT` |
+| 3a | — | the **TP1** collection (`../springboot/bruno/`), `Setup - accounts` then `Step 3 - Access rules`: still green with HTTP Basic |
+| 3b | `Setup - tokens` | `Step 3b - Bearer validation` |
+| 4 | `Setup - tokens` | `Step 4 - Roles from the token` |
+| 5 | `Setup - tokens` | `Step 5 - Identity from the token`, then `TP1 replay - CRUD`, `TP1 replay - Access rules`, `TP1 replay - Versioning`; then §7 |
+| 6 (bonus) | `Setup - tokens` | `Step 6 - 401 and 403 contracts (bonus)` |
+
+- `Setup - tokens` gets an access token for alice, bob and carol (password
+  grant, client `listings-api`, secret `listings-api-secret`). A token lives
+  **5 minutes**: run the folder again when every request answers 401.
+- The admin token of the master realm (Steps 1 and 3b) lives **60 seconds**:
+  each folder that needs it gets a fresh one.
+- The TP1 collection sends HTTP Basic: after Step 3b it no longer applies.
+- In Step 3b, a write with alice's token and a **valid** body answers 500
+  until Step 5: the folder sends `{}`, which stops at validation (422) after
+  the security chain.
 
 ## 6) Read the JWT (no library)
 
-The token is `header.payload.signature` in base64url. To read the `payload`:
-
-```bash
-ACCESS=$(curl -fsS -X POST http://localhost:8081/realms/listings/protocol/openid-connect/token \
-  -d grant_type=password -d client_id=listings-api -d client_secret=listings-api-secret \
-  -d username=alice -d password=secret | python3 -c 'import sys,json;print(json.load(sys.stdin)["access_token"])')
-python3 - <<PY
-import base64, json
-raw = "$ACCESS".split(".")[1]
-raw += "=" * (-len(raw) % 4)
-print(json.dumps(json.loads(base64.urlsafe_b64decode(raw)), indent=2))
-PY
-```
+The token is `header.payload.signature`, each part in base64url. The
+post-response script of `Step 2 - Token and JWT` / `Token for alice` decodes
+the header and the payload (`Buffer.from(…, "base64")`, a few lines) and
+keeps the payload in the runtime variable `aliceClaims` (Bruno, *Variables*
+view).
 
 Claims that matter for the Spring Boot application (see `exercise.md`):
 
@@ -132,112 +124,22 @@ Claims that matter for the Spring Boot application (see `exercise.md`):
 > ...). The realm roles live in a separate `realm_access.roles` array — that
 > is where `seller` is, not in the `scope`.
 
-## 7) Step 3b — Bearer validation
+## 7) Step 5 — what Bruno does not show
 
-Helpers for §7 to §10 (tokens expire after 5 minutes: re-run `tok`):
+After the folder `Step 5 - Identity from the token`:
 
-```bash
-API=http://localhost:8080
-R=http://localhost:8081/realms/listings
-JSON='Content-Type: application/json'
-tok()  { curl -fsS -X POST $R/protocol/openid-connect/token -d grant_type=password \
-           -d client_id=listings-api -d client_secret=listings-api-secret \
-           -d username="$1" -d password=secret \
-         | python3 -c 'import sys,json;print(json.load(sys.stdin)["access_token"])'; }
-code() { curl -s -o /dev/null -w "%{http_code}\n" "$@"; }
-ALICE=$(tok alice); BOB=$(tok bob); CAROL=$(tok carol)
-BODY='{"title":"Bike","price":350,"category":"SPORTS"}'
-MASTER=$(curl -fsS -X POST http://localhost:8081/realms/master/protocol/openid-connect/token \
-  -d grant_type=password -d client_id=admin-cli -d username=admin -d password=admin \
-  | python3 -c 'import sys,json;print(json.load(sys.stdin)["access_token"])')   # valid 60 s: use it at once
-```
+- **Adminer** (<http://localhost:8082>), table `listing`, *Select data*: the
+  row whose `id` is the runtime variable `listingId` has `owner_sub` = the
+  runtime variable `aliceSub` (the `sub` returned by `whoami`), and `user_id`
+  empty. The table `app_user` is still there, unused.
+- The local identity code is gone:
 
 ```bash
-code -X POST $API/listings -H "$JSON" -d "$BODY"                                   # 401
-code -X POST $API/listings -H "$JSON" -d "$BODY" -H "Authorization: Bearer ${ALICE%?}x"   # 401 (tampered)
-code -X POST $API/listings -H "$JSON" -d "$BODY" -H "Authorization: Bearer $MASTER"       # 401 (master realm: signed with another key)
-code -X POST $API/listings -H "$JSON" -d '{}' -H "Authorization: Bearer $ALICE"         # 422 (token accepted, body invalid)
-code $API/listings                                                                  # 200
-code $API/listings -H "Authorization: Bearer abc.def.ghi"                           # 401
-curl -s -i -X POST $API/listings -H "$JSON" -d "$BODY" | grep -i '^WWW-Authenticate'   # Bearer ...
-```
-
-## 8) Step 4 — what the security chain decides
-
-An empty body (`{}`) stops at validation (422), before the service: it shows
-the chain's decision even though the service cannot find a Keycloak caller
-yet (Step 5).
-
-```bash
-for who in anonymous carol bob alice; do
-  case $who in anonymous) H=();; carol) H=(-H "Authorization: Bearer $CAROL");;
-               bob) H=(-H "Authorization: Bearer $BOB");; alice) H=(-H "Authorization: Bearer $ALICE");; esac
-  printf "%-9s POST{}=%s whoami=%s\n" "$who" \
-    "$(code "${H[@]}" -X POST $API/listings -H "$JSON" -d '{}')" "$(code "${H[@]}" $API/auth/whoami)"
-done
-# expected: anonymous 401 401 | carol 403 200 | bob 422 200 | alice 422 200
-code $API/listings                                                    # 200 (public, no token)
-curl -fsS -H "Authorization: Bearer $ALICE" $API/auth/whoami; echo   # sub + roles ["seller"]
-curl -fsS -H "Authorization: Bearer $CAROL" $API/auth/whoami; echo   # roles []
-```
-
-The full matrix (`201`, `PUT` own / other, `DELETE`) needs the owner key of
-Step 5: it opens §9.
-
-## 9) Step 5 — `owner_sub`, local identity removed
-
-Full Step 4 matrix, now that the owner is `sub`:
-
-```bash
-ID=$(curl -fsS -X POST $API/listings -H "$JSON" -d "$BODY" -H "Authorization: Bearer $ALICE" \
-     | python3 -c 'import sys,json;print(json.load(sys.stdin)["id"])')
-for who in anonymous carol bob alice; do
-  case $who in anonymous) H=();; carol) H=(-H "Authorization: Bearer $CAROL");;
-               bob) H=(-H "Authorization: Bearer $BOB");; alice) H=(-H "Authorization: Bearer $ALICE");; esac
-  printf "%-9s GET=%s POST=%s PUT=%s\n" "$who" "$(code "${H[@]}" $API/listings)" \
-    "$(code "${H[@]}" -X POST $API/listings -H "$JSON" -d "$BODY")" \
-    "$(code "${H[@]}" -X PUT $API/listings/$ID -H "$JSON" -d "$BODY")"
-done
-# expected: anonymous 200 401 401 | carol 200 403 403 | bob 200 201 403 | alice 200 201 200
-code -H "Authorization: Bearer $ALICE" -X DELETE $API/listings/$ID                   # 204
-```
-
-`owner_sub` and the removed local identity:
-
-```bash
-ID=$(curl -fsS -X POST $API/listings -H "$JSON" -d "$BODY" -H "Authorization: Bearer $ALICE" \
-     | python3 -c 'import sys,json;print(json.load(sys.stdin)["id"])')
-SUB=$(curl -fsS -H "Authorization: Bearer $ALICE" $API/auth/whoami | python3 -c 'import sys,json;print(json.load(sys.stdin)["sub"])')
-(cd "$TP1_DIR" && docker compose exec -T listings-postgres psql -U listings -d listings \
-  -c "SELECT id, owner_sub, user_id FROM listing WHERE id = $ID")      # owner_sub = $SUB, user_id NULL
-echo "alice sub = $SUB"
-
-code -H "Authorization: Bearer $BOB"   -X DELETE $API/listings/$ID     # 403
-code -H "Authorization: Bearer $ALICE" -X DELETE $API/listings/$ID     # 204
-
-curl -s -w "\n-> %{http_code}\n" -X POST $API/auth/register -H "$JSON" -d '{}'   # 404 + problem detail
 grep -rnE "class User\b|UserRepository|UserService|PasswordEncoder" "$TP1_DIR/src/main/java" \
   || echo "ok: local identity removed"
 ```
 
-Then replay the TP1 checks with tokens: in Bruno, open the collection
-`bruno/` of this repo, run `Setup - tokens`, then the folders
-`TP1 replay - CRUD`, `TP1 replay - Access rules` and `TP1 replay - Versioning`
-(see [`../README.md`](../README.md), "Verify with Bruno"). The TP1 collection
-(`../springboot/bruno/`) sends HTTP Basic: it no longer applies after
-Step 3b.
-
-## 10) Step 6 (bonus) — 401 / 403 contracts
-
-```bash
-curl -s -i -X POST $API/listings -H "$JSON" -d "$BODY" | grep -iE '^HTTP|^WWW-Authenticate|status'
-# 401, WWW-Authenticate: Bearer realm="listings" ..., problem detail
-curl -s -i -X POST $API/listings -H "$JSON" -d "$BODY" -H "Authorization: Bearer $CAROL" | grep -iE '^HTTP|status'
-# 403, problem detail (role)
-code $API/listings                                                     # 200
-```
-
-## 11) Stop
+## 8) Stop
 
 ```bash
 # keep the data
@@ -247,7 +149,7 @@ docker compose down
 docker compose down -v
 ```
 
-## 12) Reset the stack
+## 9) Reset the stack
 
 ```bash
 docker compose down -v && docker compose up -d
@@ -256,16 +158,17 @@ docker compose down -v && docker compose up -d
 The realm is re-imported on the first boot (`--import-realm`, `ignoreExisting`),
 and the demo accounts return to their initial state.
 
-## 13) Common issues
+## 10) Common issues
 
 | Symptom | Cause | Fix |
 |---|---|---|
 | `keycloak` restarts | `keycloak-postgres` not ready | check `docker compose logs keycloak-postgres` |
-| `carol` missing / an old realm | `Import skipped`: the realm already exists in the volume (import is `IGNORE_EXISTING`) | `docker compose down -v && docker compose up -d` (§12) |
-| `401 invalid_client` | wrong `client_secret` | use `listings-api-secret` |
+| `carol` missing / an old realm | `Import skipped`: the realm already exists in the volume (import is `IGNORE_EXISTING`) | `docker compose down -v && docker compose up -d` (§9) |
+| `401 invalid_client` | wrong `client_secret` | use `listings-api-secret` (environment `local` of the collection) |
 | `sub` missing from token | `basic` scope missing | `basic` + `roles` are already in `realm.json` |
 | `404` on `http://localhost:8081/health/ready` | health is served on the management port, not on the main port | use `http://localhost:9001/health/ready` |
 | `401` with `The aud claim is not valid` | token without `aud: listings-api` | re-import the realm (`docker compose down -v && docker compose up -d`): the audience mapper is in `realm.json` |
 | `403` for `alice` on every write | authorities mapped as `ROLE_seller` | map to upper case (`ROLE_SELLER`), exercise Step 4 |
-| `401` on a public `GET` | the client sent an expired token | get a fresh token, or send none |
+| `401` on a public `GET` | the client sent an expired token | run `Setup - tokens` again, or send no token |
+| every Bruno request answers `401` | the tokens of `Setup - tokens` expired (5 minutes) | run `Setup - tokens` again |
 | `Invalid parameter: redirect_uri` (SPA) | SPA not served from `localhost:3000` / `:5500` | serve it from one of the allowed origins |

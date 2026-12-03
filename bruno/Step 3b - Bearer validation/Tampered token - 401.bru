@@ -1,0 +1,29 @@
+meta {
+  name: Tampered token - 401
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/listings
+  body: json
+  auth: none
+}
+
+body:json {
+  {"title": "Bike", "price": 350, "category": "SPORTS"}
+}
+
+script:pre-request {
+  // change one character in the middle of the signature of alice's token
+  const [h, p, s] = bru.getVar("aliceToken").split(".");
+  const i = Math.floor(s.length / 2);
+  const tampered = s.slice(0, i) + (s[i] === "A" ? "B" : "A") + s.slice(i + 1);
+  req.setHeader("Authorization", "Bearer " + [h, p, tampered].join("."));
+}
+
+tests {
+  test("status code 401: the signature no longer matches", function () {
+    expect(res.status).to.equal(401);
+  });
+}

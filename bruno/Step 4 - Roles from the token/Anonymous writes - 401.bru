@@ -1,13 +1,17 @@
 meta {
-  name: whoami without token - 401
+  name: Anonymous writes - 401
   type: http
-  seq: 2
+  seq: 1
 }
 
-get {
-  url: {{baseUrl}}/auth/whoami
-  body: none
+post {
+  url: {{baseUrl}}/listings
+  body: json
   auth: none
+}
+
+body:json {
+  {}
 }
 
 tests {

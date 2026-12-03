@@ -1,0 +1,23 @@
+meta {
+  name: Alice whoami - claims
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/auth/whoami
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("status code 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("sub is the sub of alice's token", function () {
+    expect(res.body.sub).to.equal(JSON.parse(bru.getVar("aliceClaims")).sub);
+  });
+  test("roles contains seller", function () {
+    expect(res.body.roles).to.include("seller");
+  });
+}

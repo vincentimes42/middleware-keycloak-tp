@@ -1,0 +1,25 @@
+meta {
+  name: Carol writes - 403
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/listings
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{carolToken}}
+}
+
+body:json {
+  {}
+}
+
+tests {
+  test("status code 403: no seller role, and not 500", function () {
+    expect(res.status).to.equal(403);
+  });
+}

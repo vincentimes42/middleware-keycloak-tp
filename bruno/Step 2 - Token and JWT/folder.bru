@@ -1,0 +1,10 @@
+meta {
+  name: Step 2 - Token and JWT
+  seq: 3
+}
+
+docs {
+  Step 2: the password grant, the claims of the token, the JWKS.
+  The post-response script of `Token for alice` decodes the JWT (base64url,
+  no library) and keeps the payload in the runtime variable `aliceClaims`.
+}

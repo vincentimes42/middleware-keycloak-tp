@@ -1,0 +1,24 @@
+meta {
+  name: Users alice bob carol
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{keycloakUrl}}/admin/realms/{{realm}}/users
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+tests {
+  test("status code 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("users alice, bob and carol (otherwise: an old realm, reset the stack)", function () {
+    expect(res.body.map((u) => u.username)).to.include.members(["alice", "bob", "carol"]);
+  });
+}

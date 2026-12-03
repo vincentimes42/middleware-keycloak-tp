@@ -1,0 +1,21 @@
+meta {
+  name: Alice writes - 422
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/listings
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {}
+}
+
+tests {
+  test("status code 422: seller: the chain lets her through", function () {
+    expect(res.status).to.equal(422);
+  });
+}

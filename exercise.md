@@ -8,9 +8,9 @@ OAuth2 / OIDC flow.
 
 **Validation method (the contract):** each step's **`Expected behavior`** is
 the contract. Its **`Verify`** section (Step 9: **`Final checks`**) is the
-definition of done, and what gets graded: one section of
-[`docs/verification.md`](docs/verification.md) to run (`curl` against the
-running stack), plus the few checks the contract cannot show. Java tests are
+definition of done, and what gets graded: one folder of the **Bruno**
+collection of this repo (`bruno/`) to run against the running stack, plus the
+few checks the contract cannot show (Adminer, `grep`, a console). Java tests are
 **optional** and not part of the deliverable; the TP1 smoke test keeps
 `mvn clean verify` green.
 
@@ -39,9 +39,9 @@ first (5 minutes).
 | **Why this step** | the concept taught and the real problem it solves |
 | **How it fits** | where the request or the token goes and which part you change (when several components are involved) |
 | **Build it** | the changes, grouped, in order; the `→` line under each item says what breaks without it |
-| **Checkpoint** | a quick call to confirm a group works before starting the next one |
+| **Checkpoint** | a quick request or table read to confirm a group works before starting the next one |
 | **Expected behavior** | the contract: statuses, claims, rules |
-| **Verify** | the definition of done: the [`docs/verification.md`](docs/verification.md) section to run, plus the checks the contract cannot show |
+| **Verify** | the definition of done: the Bruno folder to run ([`docs/verification.md` §5](docs/verification.md)), plus the checks the contract cannot show |
 | **If you are stuck** | folded: open it only when blocked; pointers to the class, setting, or documentation, never the full code |
 
 ---
@@ -76,7 +76,7 @@ Every step below touches one part of this picture.
 
 ```mermaid
 flowchart TD
-    client(["<b>client</b><br/>curl / SPA"])
+    client(["<b>client</b><br/>Bruno / SPA"])
     kc["<b>Keycloak :8081</b><br/>realm listings<br/>users alice, bob, carol"]
     subgraph api["listings-api :8080"]
         sec["<b>security chain</b> · Steps 3a-3b<br/><i>verify signature, iss, aud, exp</i>"]
@@ -151,9 +151,11 @@ Bonus steps are optional but count for the grade if you deliver them.
   `application/problem+json`: `title`, `status`, `detail`, `instance`, plus
   `fields` for a 422). Every status and its trigger:
   [Appendix D](#appendix-d--status-codes).
-- Verification: the **Bruno** collection of this repo (`bruno/`) replays the
-  TP1 checks with Keycloak tokens; see [`README.md`](README.md), "Verify with
-  Bruno".
+- Verification: the **Bruno** collection of this repo (`bruno/`), one
+  folder per step, plus the TP1 checks replayed with Keycloak tokens; see
+  [`README.md`](README.md), "Verify with Bruno", and
+  [`docs/verification.md` §5](docs/verification.md) for the folder of each
+  step. The tables are read in Adminer (<http://localhost:8082>, TP1 stack).
 - **Rebuild after every change to the TP1 repo:**
   `cd "$TP1_DIR" && docker compose up -d --build listings-api` (the container
   runs the image built earlier).
@@ -205,9 +207,9 @@ flowchart LR
    end of the import fails. "Healthy" is the readiness check: once it is
    green, the realm is there. The import only runs if the realm does not
    exist yet: with a volume from an earlier run, the log says `Import
-   skipped` and the realm may differ from `realm.json` (the users list of
-   `verification.md` §2 shows it). Reset with
-   [`docs/verification.md` §12](docs/verification.md).
+   skipped` and the realm may differ from `realm.json` (the Bruno test
+   `Users alice bob carol` shows it). Reset with
+   [`docs/verification.md` §9](docs/verification.md).
 3. **Check** the realm, the OIDC metadata, and the consoles (the `Verify`
    list).
    → The metadata document is what the API reads in Step 3a: if it is wrong
@@ -229,7 +231,8 @@ flowchart LR
 
 ### Verify
 
-- [ ] [`docs/verification.md` §2](docs/verification.md): every result matches *Expected behavior*
+- [ ] Bruno, folder `Step 1 - Stack and realm`: every test is green
+- [ ] `docker compose ps` → `keycloak` and `keycloak-postgres` **healthy**
 - [ ] You can log in as `alice` / `secret` on the account console
 
 <details>
@@ -237,7 +240,7 @@ flowchart LR
 
 - Start from **README → Run**.
 - If the realm is missing, the **import** failed — tail the `keycloak` logs for the `import` line and confirm `realm/realm.json` is mounted.
-- Full walkthrough (URLs, `curl`, reading the JWT): [`docs/verification.md`](docs/verification.md).
+- Start, URLs, accounts, the folder of each step: [`docs/verification.md`](docs/verification.md).
 
 </details>
 
@@ -260,7 +263,7 @@ for trust, `realm_access.roles` for permission, `sub` for ownership.
 
 ```mermaid
 sequenceDiagram
-    participant C as curl
+    participant C as Bruno
     participant K as Keycloak
     C->>K: POST /realms/listings/protocol/openid-connect/token<br/>client listings-api + secret, user alice + password
     K-->>C: access_token (JWT), refresh_token, expires_in
@@ -271,15 +274,16 @@ sequenceDiagram
 
 ### Build it
 
-> This step is **read-only**: you **run the `curl`s** (no code, no config).
-> The canonical commands are in [`docs/verification.md` §5 / §6](docs/verification.md).
+> This step is **read-only**: you **run the requests** of the Bruno folder
+> `Step 2 - Token and JWT` and read what they return (no code, no config).
+> The claims are explained in [`docs/verification.md` §6](docs/verification.md).
 
 1. **Obtain** an access token for `alice` using the confidential client
    `listings-api` (secret `listings-api-secret`) with the **password grant**.
    → This is the token every later step sends to the API; you will reuse the
    same call all day.
-2. **Decode** the `access_token` (base64url one-liner) and **read** the
-   payload claims.
+2. **Decode** the `access_token` (base64url, the post-response script of
+   `Token for alice`) and **read** the payload claims.
    → A JWT is not encrypted, only signed: anyone can read it. What protects it
    is the signature, checked in Step 3b.
 3. **Confirm** the `refresh_token` is returned.
@@ -307,13 +311,13 @@ sequenceDiagram
 
 ### Verify
 
-- [ ] [`docs/verification.md` §5 and §6](docs/verification.md): every result matches *Expected behavior*
-- [ ] A bad password yields a `400` with `invalid_grant` (not a 200)
+- [ ] Bruno, folder `Step 2 - Token and JWT`: every test is green (a bad password → **400** `invalid_grant`, not a 200)
+- [ ] You can name the claim the API reads for trust (`iss`), for permission (`realm_access.roles`), for ownership (`sub`)
 
 <details>
 <summary><strong>If you are stuck</strong></summary>
 
-- The exact commands + the base64url decode one-liner are in [`docs/verification.md` §5 / §6](docs/verification.md).
+- The token request is a form (`application/x-www-form-urlencoded`), not JSON; the decode is in the post-response script of `Token for alice`, the claims in [`docs/verification.md` §6](docs/verification.md).
 - If you see **no** `realm_access` in the payload, the client is missing the **`roles`** scope — but it is already the default of `listings-api`, so the usual cause is using a **different** client (a public one) that lacks the scope.
 
 </details>
@@ -367,7 +371,8 @@ no effect, prove nothing regressed, and switch behavior in Step 3b.
 ### Verify
 
 - [ ] `grep -E "issuer-uri|audiences" "$TP1_DIR/src/main/resources/application"*.yml` → `http://localhost:8081/realms/listings` and `listings-api`
-- [ ] `cd "$TP1_DIR" && mvn clean verify` → green, and a Basic-auth `POST /listings` still returns **201**
+- [ ] `cd "$TP1_DIR" && mvn clean verify` → green
+- [ ] TP1 collection (`../springboot/bruno/`), folders `Setup - accounts` then `Step 3 - Access rules`: every test is still green (HTTP Basic unchanged)
 - [ ] You can explain *why* the API fetches its public keys from `/protocol/openid-connect/certs` before validating any JWT
 
 <details>
@@ -438,11 +443,13 @@ flowchart TD
    (`// TP1 Basic-auth tests — see TP2 Step 3b`).
    → They send Basic credentials, which the API now rejects.
 5. **Rebuild + restart** (`cd "$TP1_DIR" && docker compose up -d --build
-   listings-api`), then obtain a fresh token and exercise the matrix below.
+   listings-api`), then run `Setup - tokens` again (fresh tokens) and the
+   folder of the `Verify` box.
    → Tokens expire within minutes: an old token from Step 2 gives a 401 that
    is not a bug.
 
-> **Checkpoint** — send alice's token with a **valid** body: **500**. Read
+> **Checkpoint** — in Bruno, send `TP1 replay - CRUD` / `Create` alone
+> (alice's token, a **valid** body): **500**. Read
 > the error (the `detail` of the problem detail, or the API log): the service looks for a local user named after the `sub` claim,
 > e.g. `"message": "<alice's sub>"` (`/auth/me` fails the same way). This is expected. The API now knows
 > the caller only by `sub`, and nothing stores a `sub` yet: Step 5 makes
@@ -477,8 +484,7 @@ flowchart LR
 
 ### Verify
 
-- [ ] [`docs/verification.md` §7](docs/verification.md): every result matches *Expected behavior*
-- [ ] `GET /listings` with an invalid token → **401** (a token, when present, is always checked)
+- [ ] Bruno, folder `Step 3b - Bearer validation`: every test is green (`GET /listings` with an invalid token → **401**: a token, when present, is always checked)
 - [ ] `grep -rn "httpBasic" "$TP1_DIR/src/main/java"` → **no hit**
 
 <details>
@@ -488,7 +494,7 @@ flowchart LR
 - In `SecurityConfig`, replace the `httpBasic(...)` clause with `.oauth2ResourceServer(jwt -> jwt.authenticationConverter(…))` — or the default `JwtAuthenticationConverter` + a custom `authoritiesMapper` for the `seller` role (that is **Step 4** territory, not this one).
 - The `BCryptPasswordEncoder` bean can stay as a bean (Spring does not use it anymore) or be removed.
 - `POST /auth/register` must no longer create an account: answer **400** with a clear *"feature deprecated in TP2 — see Step 5"* message (Step 5 deletes it). Do **not** let it hash a password into the `user` table — that would **reintroduce** a local password.
-- A token from another realm (`master`, §7) already fails on the **signature** (`no matching key(s) found`), before `iss` is checked: `issuer-uri` matters when one key server signs for several issuers.
+- A token from another realm (`master`, Bruno `Token of another realm - 401`) already fails on the **signature** (`no matching key(s) found`), before `iss` is checked: `issuer-uri` matters when one key server signs for several issuers.
 - If you see a `401` with **no** `WWW-Authenticate: Bearer` hint, the `oauth2ResourceServer` config is probably **missing** on that request matcher.
 
 </details>
@@ -587,8 +593,7 @@ Plus:
 
 ### Verify
 
-- [ ] [`docs/verification.md` §8](docs/verification.md): every line matches (the full matrix is replayed in Step 5, §9)
-- [ ] `carol` `POST /listings` → **403**, not 500 (her token has no `realm_access` claim)
+- [ ] Bruno, folder `Step 4 - Roles from the token`: every test is green (`carol` `POST /listings` → **403**, not 500: her token has no `realm_access` claim; the full matrix is replayed in Step 5)
 
 <details>
 <summary><strong>If you are stuck</strong></summary>
@@ -608,7 +613,7 @@ the creator's `sub` as **`owner_sub`** (instead of a local `user_id`), the
 whole local identity (`user` table, `User` entity, `UserRepository`,
 `UserService`, `/auth/register`) is **deleted**, ownership is
 `bearer.sub == listing.owner_sub`, and **all TP1 business rules still hold**
-(verified by `curl`).
+(the TP1 checks replayed in Bruno).
 
 **Why this step** — Two sources of identity drift apart: a user deleted in
 Keycloak would still own listings through a local row. Once Keycloak is the
@@ -696,9 +701,9 @@ flowchart LR
 
 ### Verify
 
-- [ ] [`docs/verification.md` §9](docs/verification.md), starting with the full Step 4 matrix: every result matches *Expected behavior*
-- [ ] Bruno, folder `Step 4-5 - Identity from the token`: every test is green (`POST /auth/register` → **404**, not 500)
-- [ ] Bruno, folders `TP1 replay - CRUD`, `TP1 replay - Access rules`, `TP1 replay - Versioning`: every test is green
+- [ ] Bruno, folder `Step 5 - Identity from the token`: every test is green (`POST /auth/register` → **404**, not 500)
+- [ ] Bruno, folders `TP1 replay - CRUD`, `TP1 replay - Access rules` (the full Step 4 matrix), `TP1 replay - Versioning`: every test is green
+- [ ] Adminer, table `listing`: the listing created by the folder has `owner_sub` = alice's `sub` and an empty `user_id`; the local identity `grep` finds nothing ([`docs/verification.md` §7](docs/verification.md))
 
 <details>
 <summary><strong>If you are stuck</strong></summary>
@@ -837,7 +842,7 @@ sequenceDiagram
    password.
 4. **List** the listings with the `seller` token and **create** one; then
    **log out** and confirm the session is cleared.
-   → The same API, the same rules as with `curl`: only the way the token is
+   → The same API, the same rules as with Bruno: only the way the token is
    obtained has changed.
 
 ### Expected behavior
@@ -906,7 +911,7 @@ In the admin console of the realm `listings` (no Java):
    authenticator are not locked out.
 3. **Bind** `browser-stepup` as the realm's **browser flow**.
    → The password grant used by scripts goes through the *direct grant* flow,
-   not the browser flow: `curl` tokens never get a WebAuthn step. Their `acr`
+   not the browser flow: the tokens of Bruno never get a WebAuthn step. Their `acr`
    does change, from `"1"` to `"silver"`: the *ACR to LoA mapping* is a realm
    setting. The API does not read `acr`, so Steps 2-6 still pass.
 
@@ -914,7 +919,7 @@ In the admin console of the realm `listings` (no Java):
 - With the mapping configured, a password login gives `acr: "silver"`
   (before the mapping, the same login gave `acr: "1"`).
 - `bob` (no authenticator) logs in normally, `acr: "silver"`.
-- Tokens obtained with the password grant (`curl`, Steps 2-6) never go
+- Tokens obtained with the password grant (Bruno, Steps 2-6) never go
   through the step-up flow; their `acr` reads `"silver"`.
 - No change in the Java code.
 
@@ -1091,7 +1096,7 @@ docker compose cp keycloak:/tmp/listings-step8.json realm-export/listings-step8.
 
 # 2) re-import on a fresh stack
 docker compose down -v && docker compose up -d       # base realm.json is imported
-# wait for: curl -fsS http://localhost:9001/health/ready
+# wait until `docker compose ps` shows keycloak healthy
 docker compose cp realm-export/listings-step8.json keycloak:/tmp/listings-step8.json
 docker compose exec keycloak /opt/keycloak/bin/kc.sh import \
   --file /tmp/listings-step8.json --override true --http-management-port 9100

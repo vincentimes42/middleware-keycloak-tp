@@ -1,0 +1,25 @@
+meta {
+  name: Token of another realm - 401
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/listings
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{masterToken}}
+}
+
+body:json {
+  {"title": "Bike", "price": 350, "category": "SPORTS"}
+}
+
+tests {
+  test("status code 401: master realm, signed with another key", function () {
+    expect(res.status).to.equal(401);
+  });
+}

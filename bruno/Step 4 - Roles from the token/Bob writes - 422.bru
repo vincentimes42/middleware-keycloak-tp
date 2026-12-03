@@ -1,0 +1,25 @@
+meta {
+  name: Bob writes - 422
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/listings
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{bobToken}}
+}
+
+body:json {
+  {}
+}
+
+tests {
+  test("status code 422: seller: the chain lets him through", function () {
+    expect(res.status).to.equal(422);
+  });
+}

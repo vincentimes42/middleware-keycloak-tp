@@ -1,7 +1,7 @@
 meta {
-  name: whoami as alice
+  name: Alice whoami - sub
   type: http
-  seq: 1
+  seq: 2
 }
 
 get {
@@ -10,11 +10,15 @@ get {
   auth: inherit
 }
 
+script:post-response {
+  bru.setVar("aliceSub", res.body.sub);
+}
+
 tests {
   test("status code 200", function () {
     expect(res.status).to.equal(200);
   });
   test("sub is the sub of alice's token", function () {
-    expect(JSON.stringify(res.body)).to.contain(JSON.parse(bru.getVar("aliceClaims")).sub);
+    expect(res.body.sub).to.equal(JSON.parse(bru.getVar("aliceClaims")).sub);
   });
 }

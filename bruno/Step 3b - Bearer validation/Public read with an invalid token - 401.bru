@@ -1,0 +1,21 @@
+meta {
+  name: Public read with an invalid token - 401
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/listings
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: abc.def.ghi
+}
+
+tests {
+  test("status code 401: a token, when present, is always checked", function () {
+    expect(res.status).to.equal(401);
+  });
+}
