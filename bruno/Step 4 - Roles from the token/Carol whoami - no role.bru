@@ -1,0 +1,24 @@
+meta {
+  name: Carol whoami - no role
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/auth/whoami
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{carolToken}}
+}
+
+tests {
+  test("status code 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("no role", function () {
+    expect(res.body.roles).to.eql([]);
+  });
+}

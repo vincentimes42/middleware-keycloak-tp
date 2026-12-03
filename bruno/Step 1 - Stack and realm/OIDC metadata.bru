@@ -1,0 +1,23 @@
+meta {
+  name: OIDC metadata
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{keycloakUrl}}/realms/{{realm}}/.well-known/openid-configuration
+  body: none
+  auth: none
+}
+
+tests {
+  test("status code 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("issuer is http://localhost:8081/realms/listings", function () {
+    expect(res.body.issuer).to.equal(bru.getEnvVar("keycloakUrl") + "/realms/" + bru.getEnvVar("realm"));
+  });
+  test("jwks_uri is the certs endpoint of the realm", function () {
+    expect(res.body.jwks_uri).to.equal(res.body.issuer + "/protocol/openid-connect/certs");
+  });
+}

@@ -1,0 +1,35 @@
+meta {
+  name: Token for carol - no realm role
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{keycloakUrl}}/realms/{{realm}}/protocol/openid-connect/token
+  body: formUrlEncoded
+  auth: none
+}
+
+body:form-urlencoded {
+  grant_type: password
+  client_id: {{clientId}}
+  client_secret: {{clientSecret}}
+  username: carol
+  password: {{password}}
+}
+
+script:post-response {
+  // a JWT is header.payload.signature, each part base64url-encoded
+  const part = (i) => JSON.parse(Buffer.from(res.body.access_token.split(".")[i]
+    .replace(/-/g, "+").replace(/_/g, "/"), "base64").toString());
+  bru.setVar("carolClaims", JSON.stringify(part(1), null, 2));
+}
+
+tests {
+  test("status code 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("no realm_access claim", function () {
+    expect(JSON.parse(bru.getVar("carolClaims"))).to.not.have.property("realm_access");
+  });
+}

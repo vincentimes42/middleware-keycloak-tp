@@ -96,7 +96,6 @@ curl -fsS http://localhost:8080/actuator/health      # API on 8080
 cd "$KC_DIR"
 docker compose up -d
 
-curl -s http://localhost:8081/realms/listings/.well-known/openid-configuration
 docker compose ps        # keycloak + keycloak-postgres healthy
 ```
 
@@ -123,7 +122,8 @@ Endpoints on the host:
 - JWKS (public keys):
   <http://localhost:8081/realms/listings/protocol/openid-connect/certs>
 
-A full walkthrough (`curl` for the token, reading the JWT) is in
+The checks of each step are Bruno folders ("Verify with Bruno" below); the
+folder of each step, the JWT claims and the Adminer checks are in
 [`docs/verification.md`](docs/verification.md).
 
 ### 3) SPA (bonus, Step 7)
@@ -143,15 +143,19 @@ are the origins allowed by `realm.json`. The API needs CORS for that origin
 ## Verify with Bruno
 
 The folder `bruno/` of this repo is a [Bruno](https://www.usebruno.com/)
-collection: the TP1 checks replayed with Keycloak tokens, plus the
-Keycloak-only checks (identity from the token, Step 6 contracts). Install
-Bruno as in the TP1 README ("Verification tools"), then:
+collection: one folder per step (stack and realm, token and JWT, Bearer
+validation, roles, identity from the token, Step 6 contracts), plus the TP1
+checks replayed with Keycloak tokens. Install Bruno as in the TP1 README
+("Verification tools"), then:
 
 1. open the collection `bruno/` of this repo, select the environment `local`;
-2. run the folder `Setup - tokens`: it gets an access token for alice, bob,
-   and carol (password grant, client `listings-api`). A token lives
-   **5 minutes**: run it again when every request answers 401;
-3. run the folder named in the `Verify` box: every test must be green.
+2. Steps 1 and 2: run their folder directly;
+3. from Step 3b on, run the folder `Setup - tokens` first: it gets an access
+   token for alice, bob, and carol (password grant, client `listings-api`).
+   A token lives **5 minutes**: run it again when every request answers 401;
+4. run the folder named in the `Verify` box: every test must be green.
+
+The folder of each step: [`docs/verification.md` §5](docs/verification.md).
 
 The TP1 collection (`../springboot/bruno/`) sends HTTP Basic: after Step 3b
 it no longer applies. The database stays readable in Adminer
@@ -169,14 +173,14 @@ cd "$TP1_DIR" && docker compose down -v       # wipe the API + its Postgres (opt
 ```
 keycloak/
 ├── .gitignore
-├── bruno/                    # Bruno collection: tokens, TP1 replay, Step 6 contracts
+├── bruno/                    # Bruno collection: one folder per step + TP1 replay
 ├── docker-compose.yml        # keycloak(26.8) + keycloak-postgres(16) on the
 │                             #   shared `middleware` network (host 8081 / 9001 / 5436)
 ├── realm/
 │   └── realm.json            # realm "listings" — clients, users, roles, audience mapper
 ├── docs/
 │   ├── primer.md             # Keycloak, OAuth2, OIDC, JWT, test strategy
-│   └── verification.md       # admin UI check + token curl + claims
+│   └── verification.md       # start / stop, Bruno folder per step, claims, Adminer checks
 ├── realm-export/             # BONUS (Step 8b) — created by you: full realm export
 │                             #   (kc.sh export, see exercise Appendix C); NOT under realm/
 ├── spa/                      # BONUS (Step 7) — keycloak-js + fetch

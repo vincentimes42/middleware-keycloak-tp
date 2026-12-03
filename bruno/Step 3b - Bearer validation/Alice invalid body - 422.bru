@@ -1,0 +1,21 @@
+meta {
+  name: Alice invalid body - 422
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/listings
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {}
+}
+
+tests {
+  test("status code 422: the token is accepted, the body is not", function () {
+    expect(res.status).to.equal(422);
+  });
+}

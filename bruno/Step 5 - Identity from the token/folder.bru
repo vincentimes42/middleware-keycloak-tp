@@ -1,0 +1,11 @@
+meta {
+  name: Step 5 - Identity from the token
+  seq: 6
+}
+
+docs {
+  Step 5: the owner is the `sub` of the token, the local identity is gone.
+  Run `Setup - tokens` first. Then, in Adminer (http://localhost:8082, TP1
+  stack), table `listing`: the row `listingId` has `owner_sub` = `aliceSub`
+  and `user_id` empty (both values are runtime variables).
+}

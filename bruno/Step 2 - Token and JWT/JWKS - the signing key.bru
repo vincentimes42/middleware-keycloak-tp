@@ -1,0 +1,24 @@
+meta {
+  name: JWKS - the signing key
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{keycloakUrl}}/realms/{{realm}}/protocol/openid-connect/certs
+  body: none
+  auth: none
+}
+
+tests {
+  test("status code 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("the kid of alice's token is an RS256 public key", function () {
+    const k = res.body.keys.find((key) => key.kid === bru.getVar("aliceKid"));
+    expect(k, "no key with the kid of the token").to.exist;
+    expect(k.alg).to.equal("RS256");
+    expect(k.kty).to.equal("RSA");
+    expect(k).to.not.have.property("d"); // public part only
+  });
+}

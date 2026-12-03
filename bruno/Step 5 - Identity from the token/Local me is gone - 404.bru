@@ -1,0 +1,17 @@
+meta {
+  name: Local me is gone - 404
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/auth/me
+  body: none
+  auth: none
+}
+
+tests {
+  test("status code 404", function () {
+    expect(res.status).to.equal(404);
+  });
+}

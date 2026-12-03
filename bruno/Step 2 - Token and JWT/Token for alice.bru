@@ -1,0 +1,70 @@
+meta {
+  name: Token for alice
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{keycloakUrl}}/realms/{{realm}}/protocol/openid-connect/token
+  body: formUrlEncoded
+  auth: none
+}
+
+body:form-urlencoded {
+  grant_type: password
+  client_id: {{clientId}}
+  client_secret: {{clientSecret}}
+  username: alice
+  password: {{password}}
+}
+
+script:post-response {
+  // a JWT is header.payload.signature, each part base64url-encoded
+  const part = (i) => JSON.parse(Buffer.from(res.body.access_token.split(".")[i]
+    .replace(/-/g, "+").replace(/_/g, "/"), "base64").toString());
+
+  const claims = part(1);
+  bru.setVar("aliceToken", res.body.access_token);
+  bru.setVar("aliceKid", part(0).kid);
+  bru.setVar("aliceAlg", part(0).alg);
+  bru.setVar("aliceClaims", JSON.stringify(claims, null, 2));
+}
+
+tests {
+  test("status code 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("token_type Bearer, refresh_token present", function () {
+    expect(res.body.token_type).to.equal("Bearer");
+    expect(res.body.refresh_token).to.be.a("string").and.not.empty;
+  });
+  test("signed with RS256", function () {
+    expect(bru.getVar("aliceAlg")).to.equal("RS256");
+  });
+  test("iss is the realm listings", function () {
+    const c = JSON.parse(bru.getVar("aliceClaims"));
+    expect(c.iss).to.equal(bru.getEnvVar("keycloakUrl") + "/realms/" + bru.getEnvVar("realm"));
+  });
+  test("sub is a UUID", function () {
+    const c = JSON.parse(bru.getVar("aliceClaims"));
+    expect(c.sub).to.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+  });
+  test("aud contains listings-api, azp is listings-api", function () {
+    const c = JSON.parse(bru.getVar("aliceClaims"));
+    expect([].concat(c.aud)).to.include("listings-api");
+    expect(c.azp).to.equal("listings-api");
+  });
+  test("preferred_username alice, acr present", function () {
+    const c = JSON.parse(bru.getVar("aliceClaims"));
+    expect(c.preferred_username).to.equal("alice");
+    expect(["1", "silver"]).to.include(c.acr);
+  });
+  test("realm_access.roles contains seller", function () {
+    const c = JSON.parse(bru.getVar("aliceClaims"));
+    expect(c.realm_access.roles).to.include("seller");
+  });
+}
+
+docs {
+  The payload is in the runtime variable `aliceClaims` (Variables view).
+}

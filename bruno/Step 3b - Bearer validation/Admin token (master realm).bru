@@ -1,0 +1,28 @@
+meta {
+  name: Admin token (master realm)
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{keycloakUrl}}/realms/master/protocol/openid-connect/token
+  body: formUrlEncoded
+  auth: none
+}
+
+body:form-urlencoded {
+  grant_type: password
+  client_id: admin-cli
+  username: admin
+  password: {{adminPassword}}
+}
+
+script:post-response {
+  bru.setVar("masterToken", res.body.access_token); // lives 60 s
+}
+
+tests {
+  test("status code 200", function () {
+    expect(res.status).to.equal(200);
+  });
+}
