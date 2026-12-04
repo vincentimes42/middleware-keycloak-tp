@@ -2,7 +2,7 @@
 
 ## Overview
 
-This is the follow-up to the Spring Boot TP (TP1, `../springboot/`). We reuse
+This is the follow-up to the Spring Boot TP (TP1, `../middleware-listings-tp/`). We reuse
 the TP1 API and **replace its HTTP Basic authentication** with Keycloak via the
 OAuth2 / OIDC flow.
 
@@ -21,11 +21,11 @@ New to Keycloak, OAuth2, OIDC, or JWT? Read [`docs/primer.md`](docs/primer.md)
 first (5 minutes).
 
 > **Prerequisite: TP1 is done and green.** Concretely, the TP1 API
-> (`../springboot`) passes its own core checklists (register, CRUD, ownership,
+> (`../middleware-listings-tp`) passes its own core checklists (register, CRUD, ownership,
 > versioning, metrics) using HTTP Basic authentication.
 > For this TP the API runs on port **8080** (unchanged) with Keycloak on
 > **8081** — read **README → Run** for the shared-network setup and the one
-> required edit in `../springboot/docker-compose.yml`
+> required edit in `../middleware-listings-tp/docker-compose.yml`
 > (issuer/JWKS env; no port change). If TP1 is not yet at that state, finish
 > it first before starting this one.
 >
@@ -179,7 +179,7 @@ later failure points at your code, not at a stack that was never up.
 ```mermaid
 flowchart LR
     subgraph net["network middleware (TP1)"]
-        subgraph tp1["../springboot compose"]
+        subgraph tp1["../middleware-listings-tp compose"]
             api["listings-api<br/>:8080"]
             pg[("listings-postgres<br/>:5435")]
         end
@@ -338,7 +338,7 @@ no effect, prove nothing regressed, and switch behavior in Step 3b.
 
 ### Build it
 
-**In the TP1 repo (`../springboot`)**:
+**In the TP1 repo (`../middleware-listings-tp`)**:
 
 1. **Add** `spring-boot-starter-oauth2-resource-server` to `pom.xml`.
    → It brings the JWT decoder and the Bearer filter that Step 3b turns on.
@@ -372,7 +372,7 @@ no effect, prove nothing regressed, and switch behavior in Step 3b.
 
 - [ ] `grep -E "issuer-uri|audiences" "$TP1_DIR/src/main/resources/application"*.yml` → `http://localhost:8081/realms/listings` and `listings-api`
 - [ ] `cd "$TP1_DIR" && mvn clean verify` → green
-- [ ] TP1 collection (`../springboot/bruno/`), folders `Setup - accounts` then `Step 3 - Access rules`: every test is still green (HTTP Basic unchanged)
+- [ ] TP1 collection (`../middleware-listings-tp/bruno/`), folders `Setup - accounts` then `Step 3 - Access rules`: every test is still green (HTTP Basic unchanged)
 - [ ] You can explain *why* the API fetches its public keys from `/protocol/openid-connect/certs` before validating any JWT
 
 <details>
@@ -417,7 +417,7 @@ flowchart TD
 
 ### Build it
 
-**In the TP1 repo (`../springboot`)** — on top of Step 3a:
+**In the TP1 repo (`../middleware-listings-tp`)** — on top of Step 3a:
 
 1. **Replace** the `httpBasic(...)` clause in `SecurityConfig` with
    `.oauth2ResourceServer(jwt -> …)` on the protected **write** paths.
@@ -531,7 +531,7 @@ flowchart TD
 
 ### Build it
 
-**In the TP1 repo (`../springboot`)**:
+**In the TP1 repo (`../middleware-listings-tp`)**:
 
 1. **Keep** `GET /listings**` **`permitAll()`** (public reads unchanged).
    → Switching to Bearer must not lock visitors out of browsing.
@@ -745,7 +745,7 @@ flowchart LR
 
 ### Build it
 
-**In the TP1 repo (`../springboot`)**:
+**In the TP1 repo (`../middleware-listings-tp`)**:
 
 1. **Set the `WWW-Authenticate` response header** and a problem detail body
    on 401, in `SecurityConfig`, through the resource server's
