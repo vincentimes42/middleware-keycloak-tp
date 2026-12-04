@@ -1,6 +1,6 @@
 # TP Keycloak — identity stack
 
-Follow-up to the Spring Boot TP (TP1, `../springboot/`): we **replace
+Follow-up to the Spring Boot TP (TP1, `../middleware-listings-tp/`): we **replace
 HTTP Basic authentication** with **Keycloak** / **OAuth2 / OIDC**.
 
 
@@ -8,7 +8,7 @@ The student modifies **the TP1 repo**, and the base compose (the API + its
 Postgres) plus this folder provides the identity stack:
 
 - `docker-compose.yml` — Keycloak + its Postgres, attached to the shared
-  `middleware` network (defined in `../springboot/docker-compose.yml`)
+  `middleware` network (defined in `../middleware-listings-tp/docker-compose.yml`)
 - `realm/realm.json` — the realm, the clients, the accounts, the roles
 - `spa/` (bonus) — a small SPA that consumes the TP1 API with a JWT
 - [`exercise.md`](exercise.md) — the full statement (core 1·2·3a·3b·4·5 + bonus 6·7·8)
@@ -16,7 +16,7 @@ Postgres) plus this folder provides the identity stack:
 
 ## Prerequisites
 
-- Linux or WSL2, Bash terminal ([details](../springboot/README.md#operating-system-and-shell)).
+- Linux or WSL2, Bash terminal ([details](../middleware-listings-tp/README.md#operating-system-and-shell)).
 - Docker + Docker Compose (see `docker compose version`)
 - JDK 27 + Maven 3.9+ (already installed for TP1)
 - Ports free on the host: `8081` (Keycloak), `9001` (Keycloak health / management),
@@ -31,12 +31,12 @@ Postgres) plus this folder provides the identity stack:
 ## How the pieces fit (one shared network)
 
 This TP is **two Docker Compose projects on ONE shared network** (`middleware`,
-created by the base project in `../springboot/docker-compose.yml`):
+created by the base project in `../middleware-listings-tp/docker-compose.yml`):
 
 | Project | Folder | Services | Host ports |
 |---|---|---|---|
-| base | `../springboot` | `listings-api`, `listings-postgres` | API `8080`, pg `5435` |
-| this | `keycloak` | `keycloak`, `keycloak-postgres` | Keycloak `8081` (+ `9001` health), pg `5436` |
+| base | `../middleware-listings-tp` | `listings-api`, `listings-postgres` | API `8080`, pg `5435` |
+| this | `middleware-keycloak-tp` | `keycloak`, `keycloak-postgres` | Keycloak `8081` (+ `9001` health), pg `5436` |
 
 Services find each other by **container name** over the shared network, never
 by `localhost`. So the API reaches Keycloak as `keycloak:8080` (Keycloak's
@@ -54,11 +54,11 @@ by `localhost`. So the API reaches Keycloak as `keycloak:8080` (Keycloak's
 > terminal so the commands below do not need hard-coded paths:
 >
 > ```bash
-> export TP1_DIR="/path/to/your/tps-1-repo"     # the Spring Boot app repo
-> export KC_DIR="/path/to/keycloak-repo"        # this Keycloak repo
+> export TP1_DIR="/path/to/middleware-listings-tp" # the Spring Boot app repo
+> export KC_DIR="/path/to/middleware-keycloak-tp"  # this Keycloak repo
 > ```
 
-### 0) Required base edit — `../springboot/docker-compose.yml`
+### 0) Required base edit — `../middleware-listings-tp/docker-compose.yml`
 
 The API keeps its port (8080). The only required edit is to tell it where
 Keycloak's public keys are, so it can validate the JWTs. In the
@@ -157,7 +157,7 @@ checks replayed with Keycloak tokens. Install Bruno as in the TP1 README
 
 The folder of each step: [`docs/verification.md` §5](docs/verification.md).
 
-The TP1 collection (`../springboot/bruno/`) sends HTTP Basic: after Step 3b
+The TP1 collection (`../middleware-listings-tp/bruno/`) sends HTTP Basic: after Step 3b
 it no longer applies. The database stays readable in Adminer
 (<http://localhost:8082>, TP1 stack).
 
@@ -171,7 +171,7 @@ cd "$TP1_DIR" && docker compose down -v       # wipe the API + its Postgres (opt
 ## Tree
 
 ```
-keycloak/
+middleware-keycloak-tp/
 ├── .gitignore
 ├── bruno/                    # Bruno collection: one folder per step + TP1 replay
 ├── docker-compose.yml        # keycloak(26.8) + keycloak-postgres(16) on the

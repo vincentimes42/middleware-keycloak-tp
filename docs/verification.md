@@ -9,14 +9,14 @@ Adminer and `grep` checks of Step 5, the reset.
 > (from the "Run" box of [`README.md`](../README.md)):
 >
 > ```bash
-> export TP1_DIR="/path/to/your/tps-1-repo"     # the Spring Boot app repo
-> export KC_DIR="/path/to/keycloak-repo"        # this Keycloak repo
+> export TP1_DIR="/path/to/middleware-listings-tp" # the Spring Boot app repo
+> export KC_DIR="/path/to/middleware-keycloak-tp"  # this Keycloak repo
 > ```
 
 ## 1) Prerequisites
 
 - `docker compose` available (`docker compose version`).
-- The base project (`../springboot/docker-compose.yml`) already up — it runs
+- The base project (`../middleware-listings-tp/docker-compose.yml`) already up — it runs
   the API on `8080` and Adminer on `8082` (see README "Run").
 - Ports `8081` (Keycloak), `9001` (Keycloak health / management) and `5436`
   (Keycloak's Postgres) free.
@@ -79,7 +79,7 @@ Open the collection `bruno/` of this repo and select the environment
 |---|---|---|
 | 1 | — | `Step 1 - Stack and realm` |
 | 2 | — | `Step 2 - Token and JWT` |
-| 3a | — | the **TP1** collection (`../springboot/bruno/`), `Setup - accounts` then `Step 3 - Access rules`: still green with HTTP Basic |
+| 3a | — | the **TP1** collection (`../middleware-listings-tp/bruno/`), `Setup - accounts` then `Step 3 - Access rules`: still green with HTTP Basic |
 | 3b | `Setup - tokens` | `Step 3b - Bearer validation` |
 | 4 | `Setup - tokens` | `Step 4 - Roles from the token` |
 | 5 | `Setup - tokens` | `Step 5 - Identity from the token`, then `TP1 replay - CRUD`, `TP1 replay - Access rules`, `TP1 replay - Versioning`; then §7 |
